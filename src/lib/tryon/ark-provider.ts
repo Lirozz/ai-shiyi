@@ -78,13 +78,14 @@ export class ArkTryOnProvider implements TryOnProvider {
     ]);
 
     const url = await this.requestGeneration(personUrl, garmentUrl, startedAt);
-    const image = await this.download(url);
+    const { buffer, contentType } = await this.download(url);
 
     logTryon('ark:done', {
       elapsedMs: Date.now() - startedAt,
-      resultBytes: image.byteLength,
+      resultBytes: buffer.byteLength,
+      contentType,
     });
-    return { image, category: 'top' satisfies GarmentCategory };
+    return { image: buffer, category: 'top' satisfies GarmentCategory, contentType };
   }
 
   private async requestGeneration(
@@ -135,14 +136,16 @@ export class ArkTryOnProvider implements TryOnProvider {
     return resultUrl;
   }
 
-  private async download(url: string): Promise<Buffer> {
+  private async download(url: string): Promise<{ buffer: Buffer; contentType: string }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
     try {
       const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) throw new ProviderError(`ark image download ${res.status}`);
+      const header = res.headers.get('content-type');
+      const contentType = header && header.startsWith('image/') ? header : 'image/jpeg';
       const arrayBuffer = await res.arrayBuffer();
-      return Buffer.from(arrayBuffer);
+      return { buffer: Buffer.from(arrayBuffer), contentType };
     } catch (e) {
       rethrowFetchError(e);
     } finally {

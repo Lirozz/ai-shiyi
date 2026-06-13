@@ -31,6 +31,6 @@ export class MockTryOnProvider implements TryOnProvider {
       .png()
       .toBuffer();
 
-    return { image, category: 'top' };
+    return { image, category: 'top', contentType: 'image/png' };
   }
 }

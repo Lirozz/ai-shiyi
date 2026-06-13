@@ -33,7 +33,10 @@ function genResponse(): Response {
 }
 
 function downloadResponse(): Response {
-  return new Response(RESULT_BYTES, { status: 200 });
+  return new Response(RESULT_BYTES, {
+    status: 200,
+    headers: { 'Content-Type': 'image/jpeg' },
+  });
 }
 
 describe('ArkTryOnProvider', () => {
@@ -53,6 +56,7 @@ describe('ArkTryOnProvider', () => {
     const result = await makeProvider().generate(await solid('red'), await solid('blue'));
 
     expect(result.category).toBe('top');
+    expect(result.contentType).toBe('image/jpeg');
     expect(Buffer.isBuffer(result.image)).toBe(true);
     expect(Array.from(result.image)).toEqual([1, 2, 3, 4]);
 
