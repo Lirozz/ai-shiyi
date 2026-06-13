@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ai-shiyi · 虚拟试衣 AI 工具
 
-## Getting Started
+面向海外普通消费者的 Web 虚拟试衣工具：上传一张人物照 + 一张服装图，生成一张「购买前参考」用的静态试穿预览图，并可在同一会话内连续换装。
 
-First, run the development server:
+当前实现为 **里程碑 1：核心试穿闭环**（游客可用，无登录、无持久化）。账号/历史、订阅额度为后续里程碑。
+
+## 技术栈
+
+Next.js 16（App Router）· TypeScript · Tailwind CSS 4 · shadcn/ui · Lucide · sharp · Vitest · pnpm
+
+## 架构要点
+
+- 单体 Next.js：页面与 `POST /api/tryon` 同仓同进程，服务端不持久化任何图片
+- 生成端为可插拔 `TryOnProvider`，按环境变量 `TRYON_PROVIDER` 选实现
+  - 当前默认 `mock`：合成占位预览图（人物图为底 + 服装角标 + 水印），用于跑通闭环
+  - 接入真实模型时：新增一个 Provider 文件并在 `src/lib/tryon/index.ts` 注册，页面与 API 零改动
+- 前端用 React Context 状态机驱动 `idle → ready → generating → result / error`，人物图在会话内复用
+
+## 开发
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev --port 3100   # 备用端口，避免与其他本地服务冲突
+pnpm test              # 单测 + API 集成测试
+pnpm build             # 生产构建 + 类型检查
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 文档
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- 设计：[docs/specs/2026-06-12-tryon-core-loop-design.md](docs/specs/2026-06-12-tryon-core-loop-design.md)
+- 实施计划：[docs/plans/2026-06-12-tryon-core-loop-plan.md](docs/plans/2026-06-12-tryon-core-loop-plan.md)
+- V1 SPEC 原文：[docs/specs/2026-06-12-v1-spec.md](docs/specs/2026-06-12-v1-spec.md)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 已知取舍
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- UI 文案开发期为中文，上线前切英文（面向海外）
+- ESLint 采用 Next 默认配置而非 SPEC 提及的 Airbnb（避免 Next 16 flat-config 适配阻塞），留待后续
