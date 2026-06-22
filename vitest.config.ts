@@ -10,6 +10,9 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     testTimeout: 30000,
+    // DB 测试共用同一个 Neon 测试库，每个文件 beforeEach 都 TRUNCATE。
+    // 必须串行跑文件，否则并行 truncate 会互相清掉对方的数据导致 flaky。
+    fileParallelism: false,
   },
   resolve: {
     alias: { '@': path.resolve(__dirname, 'src') },
