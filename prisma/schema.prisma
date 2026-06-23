@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ImageKind {
+  person
+  garment
+  result
+}
+
+enum ImageSource {
+  upload
+  generated
+}
+
+enum JobStatus {
+  pending
+  succeeded
+  failed
+}
+
+enum GarmentCategory {
+  top
+  bottom
+  dress
+}
+
+enum SubStatus {
+  trialing
+  active
+  past_due
+  canceled
+  incomplete
+}
+
+model User {
+  id              String          @id @default(uuid()) @db.Uuid
+  email           String          @unique
+  emailVerifiedAt DateTime?       @map("email_verified_at")
+  passwordHash    String?         @map("password_hash")
+  displayName     String?         @map("display_name")
+  avatarUrl       String?         @map("avatar_url")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  deletedAt       DateTime?       @map("deleted_at")
+
+  oauthAccounts   OAuthAccount[]
+  sessions        Session[]
+  images          Image[]
+  tryOnJobs       TryOnJob[]
+  subscription    Subscription?
+
+  @@map("users")
+}
+
+model OAuthAccount {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  provider          String
+  providerAccountId String   @map("provider_account_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("oauth_accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  sessionToken String   @unique @map("session_token")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Image {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String?     @map("user_id") @db.Uuid
+  kind        ImageKind
+  source      ImageSource
+  storageKey  String      @map("storage_key")
+  contentType String      @map("content_type")
+  byteSize    Int         @map("byte_size")
+  width       Int?
+  height      Int?
+  createdAt   DateTime    @default(now()) @map("created_at")
+  deletedAt   DateTime?   @map("deleted_at")
+
+  user        User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("images")
+}
+
+model TryOnJob {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String?          @map("user_id") @db.Uuid
+  anonymousId    String?          @map("anonymous_id") @db.Uuid
+  status         JobStatus
+  provider       String
+  model          String?
+  category       GarmentCategory?
+  personImageId  String?          @map("person_image_id") @db.Uuid
+  garmentImageId String?          @map("garment_image_id") @db.Uuid
+  resultImageId  String?          @map("result_image_id") @db.Uuid
+  errorCode      String?          @map("error_code")
+  latencyMs      Int?             @map("latency_ms")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  completedAt    DateTime?        @map("completed_at")
+  deletedAt      DateTime?        @map("deleted_at")
+
+  user           User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([anonymousId, createdAt])
+  @@map("try_on_jobs")
+}
+
+model Subscription {
+  id                   String    @id @default(uuid()) @db.Uuid
+  userId               String    @unique @map("user_id") @db.Uuid
+  stripeCustomerId     String    @map("stripe_customer_id")
+  stripeSubscriptionId String?   @map("stripe_subscription_id")
+  plan                 String
+  status               SubStatus
+  currentPeriodStart   DateTime? @map("current_period_start")
+  currentPeriodEnd     DateTime? @map("current_period_end")
+  cancelAtPeriodEnd    Boolean   @default(false) @map("cancel_at_period_end")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model StripeWebhookEvent {
+  id          String    @id
+  type        String
+  receivedAt  DateTime  @default(now()) @map("received_at")
+  processedAt DateTime? @map("processed_at")
+
+  @@map("stripe_webhook_events")
+}

@@ -17,6 +17,9 @@ function Studio() {
         <p className="mt-2 text-sm text-neutral-500">
           上传你的照片和一件衣服，生成购买前的试穿预览图
         </p>
+        <p className="mt-1 text-xs text-neutral-400">
+          <a href="/login" className="underline">登录</a> 后可保存试穿历史
+        </p>
       </header>
 
       {status === 'result' ? (
